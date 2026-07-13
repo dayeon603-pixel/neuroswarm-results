@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping the Generalization Wall in Non-Invasive EMG Intent Decoding</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #5c5c5c; --line: #e2e2e2;
+    --accent: #2f4f7f; --good: #2e7d4f; --bad: #b3392f; --warn: #b7791f;
+    --code-bg: #f4f4f6; --th-bg: #f7f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --fg: #e6e6e6; --muted: #9aa0a8; --line: #2a2e35;
+      --accent: #8fb0e0; --good: #6bbf8a; --bad: #e08b82; --warn: #d6a54a;
+      --code-bg: #1d2027; --th-bg: #1b1e24;
+    }
+  }
+  :root[data-theme="light"] { --bg:#fff; --fg:#1a1a1a; --muted:#5c5c5c; --line:#e2e2e2; --accent:#2f4f7f; --good:#2e7d4f; --bad:#b3392f; --warn:#b7791f; --code-bg:#f4f4f6; --th-bg:#f7f8fa; }
+  :root[data-theme="dark"] { --bg:#14161a; --fg:#e6e6e6; --muted:#9aa0a8; --line:#2a2e35; --accent:#8fb0e0; --good:#6bbf8a; --bad:#e08b82; --warn:#d6a54a; --code-bg:#1d2027; --th-bg:#1b1e24; }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.6; margin: 0; padding: 3rem 1.25rem 4rem; -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 780px; margin: 0 auto; }
+  header { border-bottom: 2px solid var(--accent); padding-bottom: 1.25rem; margin-bottom: 1.75rem; }
+  h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.5rem; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 1.02rem; margin: 0 0 0.85rem; }
+  .byline { font-size: 0.92rem; color: var(--muted); }
+  .byline strong { color: var(--fg); }
+  h2 { font-size: 1.15rem; margin: 2.2rem 0 0.6rem; letter-spacing: -0.01em; }
+  h3 { font-size: 1rem; margin: 1.5rem 0 0.4rem; color: var(--accent); }
+  p { margin: 0.6rem 0; }
+  .lead { font-size: 1.05rem; }
+  ul, ol { margin: 0.5rem 0; padding-left: 1.2rem; }
+  li { margin: 0.3rem 0; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+  .tablewrap { overflow-x: auto; margin: 0.9rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { background: var(--th-bg); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .fail { color: var(--bad); font-weight: 600; }
+  .ok { color: var(--good); font-weight: 600; }
+  .callout { border-left: 3px solid var(--accent); background: var(--th-bg); padding: 0.7rem 1rem; border-radius: 0 6px 6px 0; margin: 1rem 0; font-size: 0.96rem; }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12em 0.5em; border-radius: 4px; color: #fff; vertical-align: middle; }
+  .t-good { background: var(--good); } .t-bad { background: var(--bad); } .t-warn { background: var(--warn); }
+  footer { margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
+  a { color: var(--accent); }
+  .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; }
+  .vbox { border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; }
+  .vbox h3 { margin-top: 0; }
+  @media (max-width: 560px) { .verdict { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Mapping the Generalization Wall in Non-Invasive EMG Intent Decoding</h1>
+  <p class="sub">A full shared-autonomy stack, and a four-way falsification showing where non-invasive decode actually breaks.</p>
+  <p class="byline"><strong>Dayeon Kang</strong> &middot; Independent BCI / ML research &middot; 2026 &middot; <span class="mono">v1 preliminary results</span></p>
+</header>
+
+<p class="lead">I built a complete non-invasive interface that decodes surface-EMG into eight discrete intent modes and steers a robot swarm through a shared-autonomy controller. A promising single-subject number (0.430 decode, 3.4 times chance) looked like a working real-EMG loop. It is not. This note reports how I adversarially probed that result four ways in one session and found it to be a favorable outlier, and it isolates the precise wall: the control stack transfers to real dynamics, but a single-session, single-subject decoder does not generalize across gestures or people. That negative result is the point.</p>
+
+<div class="verdict">
+  <div class="vbox">
+    <h3 class="ok">What holds</h3>
+    <ul>
+      <li>The shared-autonomy <strong>control stack</strong> transfers to real differential-drive dynamics: given good intent, the swarm reaches the goal and forms up.</li>
+      <li>Architecture and harness validate cleanly on synthetic EMG (gate passes, latency ~3 ms).</li>
+      <li>Negative controls, leakage-free splits, and reproducible seeds throughout.</li>
+    </ul>
+  </div>
+  <div class="vbox">
+    <h3 class="fail">What breaks</h3>
+    <ul>
+      <li>Real-EMG decode does <strong>not generalize</strong>: cross-gesture and cross-subject accuracy sits near the 0.125 chance floor.</li>
+      <li>The confidence gate <strong>collapses</strong> the task on real EMG.</li>
+      <li>Under real dynamics, the real decoder fails to reach the goal.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>System</h2>
+<p>The decoder is reused from NeuroVoice, a surface-EMG silent-speech interface. A convolutional frontend (stride 8) feeds a four-layer, four-head Transformer encoder (model dimension 256) into a CTC head, with the articulatory output replaced by an eight-mode behavior head (<code>AGGREGATE, DISPERSE, MOVE_TO_GOAL, HOLD, COVER, FOLLOW_ME, LINE, SPLIT</code>). Each decode carries heading and density scalars and a per-decode confidence, so the interface can hold on uncertain intent instead of acting on a guess. A shared-autonomy controller turns each low-bandwidth mode into swarm geometry, and it never sees the goal directly, which makes a shuffled command stream a clean negative control.</p>
+
+<h2>The stack is sound: synthetic validation <span class="tag t-good">passes</span></h2>
+<p>Before any decoder, scripted intent beats a shuffled control with non-overlapping intervals (30/30 = 1.00, CI 0.89 to 1.00, versus 0/30 = 0.00, CI 0.00 to 0.11), certifying the controller and success criteria. Sweeping sensor SNR then reveals a decode-accuracy cliff: the task is near-perfect while decode accuracy stays high, then collapses to chance once accuracy drops below roughly 0.5. This sets a concrete bar of about <strong>0.9 decode accuracy</strong> for a real signal to drive the loop. Decode-to-dispatch latency stays near 3 to 4 ms on commodity CPU.</p>
+
+<h2>The result does not generalize: four probes <span class="tag t-bad">fails</span></h2>
+<p>The same decoder, same code, was trained and evaluated on public Ninapro DB2 EMG (twelve-channel Delsys, 2 kHz, leakage-free split by repetition). One binding gave 0.430 decode and an idealized-integrator loop success of 0.87. I did not stop there.</p>
+
+<h3>Probe 1 &middot; Other gesture sets and other subjects</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Condition</th><th class="num">Decode acc</th><th class="num">Loop success</th></tr></thead>
+  <tbody>
+    <tr><td>Subject 1, exercise 1 (the headline)</td><td class="num">0.430</td><td class="num">0.87</td></tr>
+    <tr><td>Subject 1, exercise 2</td><td class="num fail">0.140</td><td class="num fail">0.00</td></tr>
+    <tr><td>Subject 1, exercise 3</td><td class="num fail">0.144</td><td class="num fail">0.00</td></tr>
+    <tr><td>Subject 2, same 8 gestures</td><td class="num fail">0.157</td><td class="num fail">0.00</td></tr>
+    <tr><td>Subject 3, same 8 gestures</td><td class="num fail">0.147</td><td class="num fail">0.00</td></tr>
+    <tr><td>pooled</td><td class="num">~0.24</td><td class="num">~0.29</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Every other gesture set and every other subject decodes barely above the 0.125 chance floor, and the loop fails outright. The 0.430 is the single favorable outlier; the pooled ~0.24 is what an arbitrary binding actually gives. The honest expectation for a new person with this decoder is near-chance decode and a failing loop.</p>
+
+<h3>Probe 2 &middot; The confidence gate collapses the task</h3>
+<p>The obvious fix, hold on low-confidence decodes, does not work on real EMG, because the decoder is under-confident everywhere, not just on the failing modes.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th class="num">Gate threshold</th><th class="num">Task success</th><th class="num">Mean coverage</th><th class="num">Fraction gated to HOLD</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0.00 (off)</td><td class="num">0.87</td><td class="num">0.492</td><td class="num">0.00</td></tr>
+    <tr><td class="num">0.30</td><td class="num fail">0.00</td><td class="num fail">0.000</td><td class="num">0.34</td></tr>
+    <tr><td class="num">0.50</td><td class="num fail">0.00</td><td class="num fail">0.000</td><td class="num">0.85</td></tr>
+    <tr><td class="num">0.90</td><td class="num fail">0.00</td><td class="num fail">0.000</td><td class="num">1.00</td></tr>
+  </tbody>
+</table>
+</div>
+<p>A single global threshold cannot suppress the wrong decodes while keeping the correct navigation decodes, because those are also low-confidence. Even a mild gate freezes the swarm before it reaches the goal.</p>
+
+<h3>Probe 3 &middot; Real differential-drive dynamics</h3>
+<p>The 0.87 used an idealized 2-D integrator. Fed through Webots (R2025a) with real e-puck kinematics, the real decoder fails to reach the goal on both seeds, while scripted intent still arrives.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Webots, real dynamics</th><th class="num">Reached goal</th><th class="num">Coverage</th><th class="num">Success</th></tr></thead>
+  <tbody>
+    <tr><td>Scripted (perfect intent)</td><td class="num ok">yes</td><td class="num">0.375</td><td>coverage only</td></tr>
+    <tr><td>Real decoder, seed 42</td><td class="num fail">no</td><td class="num fail">0.188</td><td class="fail">no</td></tr>
+    <tr><td>Real decoder, seed 7</td><td class="num fail">no</td><td class="num fail">0.000</td><td class="fail">no</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The idealized integrator absorbed the decoder's half-accurate navigation stream because it moves cleanly and instantly. Real non-holonomic dynamics do not, so intermittent wrong commands compound and the swarm never arrives. Two trials, but the effect size is large and consistent.</p>
+
+<h2>The precise conclusion</h2>
+<div class="callout">
+  The shared-autonomy control stack works: with good intent, it transfers from an idealized integrator to real differential-drive robots. The bottleneck is entirely in the decoder. A single-session, single-subject, small decoder does not generalize across gestures or people, and 0.43 is a best case rather than a representative one. To drive the loop on real robots for an arbitrary person, the decoder must clear roughly 0.9 accuracy, which needs a subject-general approach: far more data, per-subject normalization or fine-tuning, and probably a larger model. That is the frontier problem this project defines.
+</div>
+
+<h2>Why publish a negative result</h2>
+<p>The 0.430 number, taken alone, would have read as a working non-invasive BCI. It is not, and I would rather establish that against my own work than have it fail silently later. The value of v1 is not a demo, it is a clean decomposition (control transfers, decode does not generalize) and a concrete accuracy target for the real problem. I hold results to reproducibility, explicit baselines, and honest reporting of what a single-subject number does and does not establish.</p>
+
+<h2>The wider research program</h2>
+<p>This shares one thesis with my metacognition benchmark, MetaMirage (submitted to the Google DeepMind and Kaggle AGI Benchmark Challenge): both concern recovering a true hidden internal state from a noisy, biased observable channel. In the BCI case that state is motor intent read from surface EMG. In MetaMirage it is a model's actual competence read from its self-report, where I found a capability and self-evaluation sign-flip (r &asymp; &minus;0.84, n = 7): more capable models were systematically worse at reporting what they knew. Honest readout of hidden state, and honest reporting of when the readout fails, is the line I intend to follow.</p>
+
+<h2>Responsible research note</h2>
+<p>All v1 results use synthetic EMG or the public, de-identified Ninapro dataset. No human EMG is collected in v1. The real motor-intent study is designed with a written protocol, drafted consent forms, and an acquisition path that refuses to record a human signal unless review approval and consent are asserted explicitly. As a minor, any human-subject collection would proceed only under guardian consent plus assent.</p>
+
+<footer>
+  <p>Full methods, scripts, and per-mode confusion matrices are available to reviewers on request. Companion public work: MetaMirage interactive results dashboard at <span class="mono">dayeon603-pixel.github.io/MetaMirage/dashboard.html</span>. Contact: dayeon603@gmail.com.</p>
+</footer>
+</main>
+</body>
+</html>
